@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terápia és családállítás – [Név]</title>
+<meta name="description" content="Terápia és családállítás: mi a terápia, mi a családállítás, és hogyan foglalhatsz időpontot online vagy személyesen, egyedül vagy csoportban.">
+<meta name="theme-color" content="#070618">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120f33'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f3e6ff'/%3E%3Ccircle cx='15' cy='20' r='3' fill='%23b79cff'/%3E%3Ccircle cx='48' cy='44' r='3.5' fill='%2377d8e6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="space" aria-hidden="true">
+  <div class="nebula n1"></div><div class="nebula n2"></div><div class="nebula n3"></div>
+  <canvas id="stars"></canvas>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="#top"><span class="brand-dot"></span>[Név]</a>
+  <nav class="topnav">
+    <a href="#naptar" class="hide-sm">Naptár</a>
+    <span id="authArea"></span>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- 1. Explanation -->
+  <section class="hero wrap">
+    <p class="eyebrow">Terápia · Családállítás</p>
+    <h1>Tér, ahol meghallgatnak, és ahol a dolgok a helyükre kerülhetnek</h1>
+    <p class="lead">Röviden bemutatjuk, mi a terápia és mi a családállítás – hogy könnyebb legyen eldönteni, mi lehet most a megfelelő lépés számodra.</p>
+
+    <div class="cards">
+      <article class="card">
+        <h2>Mi az a terápia?</h2>
+        <p>A terápia egy támogató, bizalmas beszélgetés, amelyben időt és teret kapsz arra, hogy jobban megértsd a saját érzéseidet, gondolataidat és megszokott működésmódjaidat.</p>
+        <p>Nem kell hozzá „nagy baj”: sokan akkor keresnek meg egy terapeutát, amikor elakadtak, nehéz élethelyzetben vannak, vagy egyszerűen közelebb szeretnének kerülni önmagukhoz.</p>
+        <p>A cél, hogy új szempontokat, erőforrásokat és belső nyugalmat találj – mindig a saját tempódban.</p>
+      </article>
+      <article class="card">
+        <h2>Mi az a családállítás?</h2>
+        <p>A családállítás (családkonstelláció) olyan módszer, amely a családi kapcsolatokat és az egyes családtagok helyét teszi láthatóvá. A módszert Bert Hellinger tette ismertté.</p>
+        <p>Az alkalmon felteszel egy kérdést vagy megfogalmazol egy témát, majd a családi rendszert „felállítjuk”. Ez a kép gyakran új rálátást ad: hová tartozik valaki, hol van kimondatlan teher, és milyen lépés hozhat enyhülést.</p>
+        <p>Részt vehetsz egyedül vagy csoportban is – ahogy neked kényelmesebb.</p>
+      </article>
+    </div>
+    <p class="notice"><strong>Fontos:</strong> a terápia és a családállítás nem helyettesíti az orvosi vagy pszichiátriai ellátást. Ha sürgős segítségre van szükséged, fordulj orvoshoz vagy hívd a 112-t.</p>
+  </section>
+
+  <!-- 2. Short intro + account -->
+  <div class="wrap" id="offlineBanner" hidden>
+    <p class="offline-banner">A fiók- és foglalási rendszer hamarosan elérhető. Az oldal és a naptár addig is böngészhető.</p>
+  </div>
+
+  <section class="intro wrap" id="bevezeto">
+    <div class="intro-text">
+      <h2>Üdvözlünk!</h2>
+      <p>Itt egyszerűen foglalhatsz időpontot egyéni vagy csoportos alkalomra, online vagy személyesen. A foglaláshoz nem kötelező fiók, de ha van, később is könnyen megtalálod a foglalásaidat.</p>
+    </div>
+    <div class="account-bar" id="accountBar">
+      <p class="account-line">Szeretnél később is visszatérni? <strong>Hozz létre egy fiókot!</strong></p>
+      <div class="account-actions">
+        <button class="btn btn-primary" id="btnCreate" type="button">Fiók létrehozása</button>
+        <button class="btn btn-link" id="btnLogin" type="button">Már van fiókom</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="spacer" aria-hidden="true"></div>
+
+  <!-- 3. Calendar + booking -->
+  <section class="wrap" id="naptar">
+    <p class="eyebrow">Időpontfoglalás</p>
+    <h2 class="big">Naptár <span id="yearLabel">2026</span></h2>
+    <p class="lead small">Válaszd ki, mit szeretnél, majd egy napot és egy szabad időpontot a naptárban.</p>
+
+    <div class="step-box glass">
+      <div class="step-title"><span class="num">1</span> Mit szeretnél?</div>
+      <div class="choices">
+        <fieldset class="seg" aria-label="Hol">
+          <legend>Hol?</legend>
+          <label><input type="radio" name="fLoc" value="online" checked><span>Online</span></label>
+          <label><input type="radio" name="fLoc" value="home"><span>Személyesen (otthonában)</span></label>
+        </fieldset>
+        <fieldset class="seg" aria-label="Hogyan">
+          <legend>Hogyan?</legend>
+          <label><input type="radio" name="fMode" value="alone" checked><span>Egyedül</span></label>
+          <label><input type="radio" name="fMode" value="group"><span>Csoportban</span></label>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="cal-layout">
+      <div class="cal glass">
+        <div class="step-title"><span class="num">2</span> Válassz napot</div>
+        <div class="months" id="monthChips" role="tablist" aria-label="Hónapok"></div>
+        <div class="cal-head">
+          <button class="icon-btn" id="prevM" type="button" aria-label="Előző hónap">‹</button>
+          <h3 id="monthTitle"></h3>
+          <button class="icon-btn" id="nextM" type="button" aria-label="Következő hónap">›</button>
+        </div>
+        <div class="dow" aria-hidden="true"><span>H</span><span>K</span><span>Sze</span><span>Cs</span><span>P</span><span>Szo</span><span>V</span></div>
+        <div class="grid" id="calGrid"></div>
+        <p class="legend"><span><i class="lg avail"></i> szabad időpont</span> <span><i class="lg full"></i> nincs szabad / nem a választásodnak megfelelő</span> <span><i class="lg today"></i> ma</span></p>
+      </div>
+
+      <div class="day glass" id="dayPanel" aria-live="polite">
+        <div class="step-title"><span class="num">3</span> Válassz időpontot</div>
+        <h3 id="dayTitle">Válassz egy napot a naptárban</h3>
+        <div id="slotList" class="slot-list"></div>
+
+        <form id="bookForm" class="book-form" hidden novalidate>
+          <div class="step-title"><span class="num">4</span> Add meg a neved</div>
+          <p class="chosen" id="chosenSummary"></p>
+          <label class="field"><span>Név</span><input id="bName" type="text" maxlength="80" autocomplete="name" required placeholder="Teljes neved"></label>
+          <label class="field"><span>Elérhetőség <em>(nem kötelező)</em></span><input id="bContact" type="text" maxlength="120" autocomplete="email" placeholder="E-mail vagy telefonszám"></label>
+          <p class="form-msg" id="bookMsg" role="alert"></p>
+          <button class="btn btn-primary" type="submit" id="bookBtn">Foglalás</button>
+        </form>
+        <div class="success" id="bookOk" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- My bookings -->
+  <section class="wrap" id="mine" hidden>
+    <h2>Foglalásaim</h2>
+    <div class="glass pad" id="mineList"></div>
+  </section>
+
+  <!-- Admin -->
+  <section class="wrap admin" id="admin" hidden>
+    <p class="eyebrow">Admin</p>
+    <h2>Időpontok kezelése</h2>
+    <div class="glass pad">
+      <form id="slotForm" class="slot-form" novalidate>
+        <label class="field"><span>Dátum</span><input type="date" id="sDate" required></label>
+        <label class="field"><span>Időpont</span><input type="time" id="sTime" value="10:00" required></label>
+        <label class="field"><span>Típus</span>
+          <select id="sType"><option value="single">Egyéni alkalom</option><option value="group">Csoportos alkalom</option></select></label>
+        <label class="field" id="capWrap" hidden><span>Létszám (max.)</span><input type="number" id="sCap" min="2" max="50" value="8"></label>
+        <label class="field"><span>Helyszín</span>
+          <select id="sLoc"><option value="both">Online vagy személyesen</option><option value="online">Csak online</option><option value="home">Csak személyesen</option></select></label>
+        <label class="field wide"><span>Megjegyzés <em>(nem kötelező)</em></span><input type="text" id="sNote" maxlength="200" placeholder="pl. téma, tudnivaló"></label>
+        <div class="wide"><button class="btn btn-primary" type="submit">Időpont létrehozása</button> <span class="form-msg inline" id="slotMsg" role="alert"></span></div>
+      </form>
+      <h3 class="sub">Összes foglalás</h3>
+      <div id="adminBookings"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer wrap">
+  <p>© <span id="fyear">2026</span> [Név] · Terápia és családállítás · [Elérhetőség]</p>
+</footer>
+
+<!-- Auth dialog -->
+<dialog id="authDlg" aria-labelledby="authTitle">
+  <div class="dlg-in">
+    <button class="dlg-x" id="authClose" type="button" aria-label="Bezár">×</button>
+    <h2 id="authTitle">Fiók</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabReg" data-tab="reg">Fiók létrehozása</button>
+      <button type="button" role="tab" id="tabLogin" data-tab="login">Belépés</button>
+    </div>
+    <form id="regForm" novalidate>
+      <label class="field"><span>Felhasználónév</span><input id="rUser" type="text" autocomplete="username" maxlength="24" required></label>
+      <label class="field"><span>E-mail <em>(nem kötelező)</em></span><input id="rEmail" type="email" autocomplete="email" maxlength="254"></label>
+      <label class="field"><span>Jelszó <em>(min. 8 karakter)</em></span><input id="rPass" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+      <label class="field"><span>Jelszó még egyszer</span><input id="rPass2" type="password" autocomplete="new-password" maxlength="128" required></label>
+      <p class="form-msg" id="regMsg" role="alert"></p>
+      <button class="btn btn-primary full" type="submit">Fiók létrehozása</button>
+    </form>
+    <form id="loginForm" novalidate hidden>
+      <label class="field"><span>Felhasználónév vagy e-mail</span><input id="lUser" type="text" autocomplete="username" maxlength="254" required></label>
+      <label class="field"><span>Jelszó</span><input id="lPass" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <p class="form-msg" id="loginMsg" role="alert"></p>
+      <button class="btn btn-primary full" type="submit">Belépés</button>
+    </form>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="galaxy.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -7,10 +7,23 @@ Hungarian site about therapy and Family Constellation (családállítás) with a
     scripts/  deploy.sh, deploy-github.sh, make-admin.sh
     tests/    run-e2e.sh  (local Worker + headless Chromium end-to-end test, 49 checks)
 
-## Deploy (one command)
+## Deploy
+
+Frontend (GitHub Pages, no Cloudflare needed):
+
+    GITHUB_TOKEN=... scripts/deploy-github.sh
+    # -> https://xxnoelw.github.io/csaladallitas/
+    #    https://github.com/XxNoelW/csaladallitas
+    # Pages is served from /docs (a copy of web/). The rest of the repo is the full source.
+    # If the API is not deployed yet, the page and calendar still render; account and
+    # booking actions show "Hamarosan elérhető".
+
+Backend (Cloudflare Worker + D1 + optional Pages project):
+
     export CLOUDFLARE_API_TOKEN=...  CLOUDFLARE_ACCOUNT_ID=...
     scripts/deploy.sh                 # D1 + Worker + Cloudflare Pages -> https://csaladallitas.pages.dev
-    GITHUB_TOKEN=... scripts/deploy-github.sh   # optional: GitHub Pages at xxnoelw.github.io/csaladallitas
+    API_URL=https://....workers.dev scripts/deploy-github.sh   # point the GitHub Pages site at the API
+
 Token permissions: Workers Scripts:Edit, D1:Edit, Cloudflare Pages:Edit (+ Account Settings:Read).
 It never touches `pixelish-launcher-accounts`.
 

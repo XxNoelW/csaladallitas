@@ -29,18 +29,47 @@
 
   var S = {
     token: null, user: null, slots: [], year: Number(CFG.year) || 2026, month: 0,
-    selDate: null, selSlot: null, fLoc: "online", fMode: "alone", adminBookings: [], mine: []
+    selDate: null, selSlot: null, fLoc: "online", fMode: "alone", adminBookings: [], mine: [],
+    offline: false
   };
   try { S.token = localStorage.getItem(TOKEN_KEY); } catch (e) { /* storage blocked */ }
 
   /* ---------- API ---------- */
+  var OFFLINE_MSG = "Hamarosan elérhető";
+  function apiConfigured() {
+    return !!API && API !== "REPLACE_WITH_API_URL" && /^https?:\/\//i.test(API);
+  }
+  function offlineResult() {
+    return { ok: false, message: OFFLINE_MSG, _status: 0, _offline: true };
+  }
+  function setOffline(on) {
+    S.offline = !!on;
+    var b = $("offlineBanner");
+    if (b) b.hidden = !S.offline;
+  }
   function api(method, path, body) {
+    if (!apiConfigured()) { setOffline(true); return Promise.resolve(offlineResult()); }
     var headers = {};
     if (body) headers["Content-Type"] = "application/json";
     if (S.token) headers["Authorization"] = "Bearer " + S.token;
     return fetch(API + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); })
-      .catch(function () { return { ok: false, message: "Nem sikerült elérni a szervert. Ellenőrizd az internetkapcsolatot.", _status: 0 }; });
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var j = {};
+          try { j = t ? JSON.parse(t) : {}; } catch (e) { j = {}; }
+          if (typeof j !== "object" || j === null || Array.isArray(j)) j = {};
+          j._status = r.status;
+          // Unreachable or non-API response (HTML 404, etc.): treat as temporarily unavailable.
+          if (!r.ok && j.error == null && j.ok == null && j.message == null) return offlineResult();
+          return j;
+        });
+      })
+      .catch(function () { return offlineResult(); })
+      .then(function (j) {
+        if (j && j._offline) setOffline(true);
+        else if (j && j._status && j._status >= 200 && j._status < 500) setOffline(false);
+        return j;
+      });
   }
   function toast(msg) {
     var t = $("toast"); t.textContent = msg; t.classList.add("show");
@@ -55,7 +84,7 @@
   var dlg = $("authDlg");
   function openAuth(tab) {
     showTab(tab);
-    ["regMsg", "loginMsg"].forEach(function (i) { $(i).textContent = ""; });
+    ["regMsg", "loginMsg"].forEach(function (i) { $(i).textContent = S.offline ? OFFLINE_MSG : ""; });
     if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
     setTimeout(function () { (tab === "login" ? $("lUser") : $("rUser")).focus(); }, 30);
   }
@@ -130,6 +159,7 @@
   function loadAll() {
     return api("GET", "/api/slots").then(function (r) {
       if (r.slots) { S.slots = r.slots; if (r.year) S.year = r.year; }
+      else if (r._offline) { /* calendar still renders; banner + form messages explain */ }
       else if (r._status === 0) toast(r.message);
       renderCalendar();
       var jobs = [];
