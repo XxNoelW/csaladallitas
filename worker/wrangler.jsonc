@@ -2,10 +2,12 @@
   "name": "csaladallitas-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-05",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "workers_dev": true,
   "vars": {
-    "ALLOWED_ORIGINS": "https://xxnoelw.github.io",
+    "ALLOWED_ORIGINS": "https://csaladallitas.pages.dev,https://xxnoelw.github.io",
     "ADMIN_USERNAMES": "",
     "CALENDAR_YEAR": "2026"
   },
@@ -13,7 +15,7 @@
     {
       "binding": "DB",
       "database_name": "csaladallitas-db",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "e095091c-0e57-4c22-8be5-c144f34a25ff"
     }
   ]
 }

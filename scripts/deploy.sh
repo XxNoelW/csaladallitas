@@ -45,12 +45,16 @@ if ! npx wrangler secret list 2>/dev/null | grep -q SESSION_SECRET; then
 fi
 
 # frontend -> Cloudflare Pages
+# Cloudflare Pages is optional; GitHub Pages is the main site. Do not fail the deploy if this part errors.
 STAGE="$(mktemp -d)"; cp -r "$ROOT/web/." "$STAGE/"
-sed -i "s#REPLACE_WITH_API_URL#${API_URL}#" "$STAGE/config.js"
-npx wrangler pages project create "$PROJECT" --production-branch main >/dev/null 2>&1 || true
-npx wrangler pages deploy "$STAGE" --project-name "$PROJECT" --branch main --commit-dirty=true 2>&1 | tail -3
+sed -i "s#apiBase: \"[^\"]*\"#apiBase: \"${API_URL}\"#" "$STAGE/config.js"
+if npx wrangler pages project create "$PROJECT" --production-branch main >/dev/null 2>&1 || true; then
+  if ! npx wrangler pages deploy "$STAGE" --project-name "$PROJECT" --branch main --commit-dirty=true 2>&1 | tail -3; then
+    echo "Cloudflare Pages deploy skipped or failed (optional). GitHub Pages remains the main site."
+  fi
+fi
 echo
-echo "SITE: $SITE_ORIGIN"
+echo "SITE: $SITE_ORIGIN  (optional Cloudflare Pages copy)"
 echo "API:  $API_URL"
 curl -fsS "$API_URL/api/health" && echo
 echo "Make someone admin:  scripts/make-admin.sh <username>"
