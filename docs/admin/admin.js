@@ -178,7 +178,7 @@
         card.appendChild(h("p", { class: "empty-slot", text: (s.bookings || []).length ? "Nincs a szűrésnek megfelelő jelentkező." : "Még nincs jelentkező." }));
       } else {
         var t = h("table", { class: "table book-table" },
-          h("thead", null, h("tr", null, ["Név", "Fiók", "Hol", "Mód", "Elérhetőség", "Mikor jelentkezett", "Állapot", ""].map(function (x) { return h("th", { text: x }); }))));
+          h("thead", null, h("tr", null, ["Név", "Fiók", "Hol", "Mód", "Elérhetőség", "Jelentkezett", "Állapot", ""].map(function (x) { return h("th", { text: x }); }))));
         var tb = h("tbody");
         books.forEach(function (b) {
           tb.appendChild(h("tr", { "data-booking": b.id },
@@ -188,7 +188,7 @@
             h("td", { "data-label": "Mód", text: b.mode === "group" ? "Csoportban" : "Egyedül" }),
             h("td", { "data-label": "Elérhetőség", text: b.contact || "—" }),
             h("td", { "data-label": "Mikor", text: fmtWhen(b.created_at) }),
-            h("td", { "data-label": "Állapot" }, statusPill(b.status), " ", statusButtons(s, b)),
+            h("td", { "data-label": "Állapot" }, statusButtons(s, b)),
             h("td", { "data-label": "" }, h("button", { class: "btn btn-small btn-danger", type: "button", "data-del-booking": b.id, onclick: function () { delBooking(b); }, text: "Törlés" }))
           ));
         });

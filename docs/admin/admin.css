@@ -20,8 +20,11 @@
 .slot-actions{display:flex;gap:8px;align-items:center}
 .book-table{width:100%;margin-top:12px}
 .book-table td, .book-table th{font-size:.9rem}
-.status-actions{display:flex;flex-wrap:wrap;gap:6px}
-.status-actions .btn-small.on{box-shadow:0 0 0 1.5px currentColor}
+.status-actions{display:flex;flex-wrap:wrap;gap:6px;max-width:16rem}
+.status-actions .btn-small{font-size:.8rem;padding:4px 10px}
+.status-actions .btn-small.on{box-shadow:0 0 0 1.5px currentColor;font-weight:700}
+.book-table td:nth-child(7){min-width:11rem}
+
 .empty-slot{margin:10px 0 0;color:var(--muted);font-size:.93rem}
 .muted-em{color:var(--muted)}
 @media (max-width:700px){
