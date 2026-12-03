@@ -12,7 +12,9 @@
  *   POST   /api/bookings             book / join (guests allowed, name required)
  *   GET    /api/bookings/mine        logged-in user's bookings
  *   DELETE /api/bookings/:id         owner or admin
- *   GET    /api/admin/bookings       ADMIN: every booking with names
+ *   GET    /api/admin/bookings       ADMIN: every booking with names and status
+ *   GET    /api/admin/slots          ADMIN: every slot + its bookings (created_by, status)
+ *   PATCH  /api/admin/bookings/:id   ADMIN: {status: pending|confirmed|rejected}
  *
  * Passwords: PBKDF2-SHA256 (Web Crypto), random 16-byte salt, constant-time compare.
  * Sessions: base64url(JSON).HMAC-SHA256(SESSION_SECRET), 30 days; logout bumps session_version.
@@ -33,7 +35,7 @@ type UserRow = {
 };
 type SlotRow = {
   id: string; date: string; time: string; type: "single" | "group"; capacity: number;
-  location: "online" | "home" | "both"; note: string; created_by: string; created_at: string;
+  location: "online" | "home" | "both"; note: string; created_by: string | null; created_at: string;
 };
 type PassRec = { alg: "pbkdf2-sha256"; iter: number; salt: string; hash: string };
 
@@ -56,7 +58,7 @@ function cors(env: Env, req: Request): Record<string, string> {
   const h: Record<string, string> = { Vary: "Origin" };
   if (originAllowed(env, o)) {
     h["Access-Control-Allow-Origin"] = o as string;
-    h["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS";
+    h["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE, OPTIONS";
     h["Access-Control-Allow-Headers"] = "Authorization, Content-Type";
     h["Access-Control-Max-Age"] = "600";
   }
@@ -155,6 +157,11 @@ function budapestNow() {
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 const isPast = (date: string, time: string) => { const n = budapestNow(); return date < n.date || (date === n.date && time <= n.time); };
+const STATUSES = ["pending", "confirmed", "rejected"] as const;
+type BookingStatus = typeof STATUSES[number];
+const isStatus = (v: string): v is BookingStatus => (STATUSES as readonly string[]).includes(v);
+/** Rejected bookings do not occupy a seat, so someone else can take it. */
+const ACTIVE_BOOKING = "IFNULL(status,'pending') != 'rejected'";
 function validDate(d: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
   const t = new Date(d + "T00:00:00Z");
@@ -219,7 +226,7 @@ const slotOut = (s: SlotRow & { booked: number }, mine = false) => ({
 async function listSlots(env: Env, req: Request) {
   const u = await sessionUser(env, req);
   const { results } = await env.DB.prepare(
-    "SELECT s.*, (SELECT COUNT(*) FROM bookings b WHERE b.slot_id = s.id) AS booked FROM slots s ORDER BY s.date, s.time"
+    "SELECT s.*, (SELECT COUNT(*) FROM bookings b WHERE b.slot_id = s.id AND IFNULL(b.status,'pending') != 'rejected') AS booked FROM slots s ORDER BY s.date, s.time"
   ).all<SlotRow & { booked: number }>();
   let mineSet = new Set<string>();
   if (u) {
@@ -280,24 +287,24 @@ async function createBooking(env: Env, req: Request) {
   if ((s.type === "single") !== (mode === "alone")) throw new HttpError(400, "mode_mismatch", s.type === "single" ? "Ez egyéni alkalom, csoportosan nem foglalható." : "Ez csoportos alkalom, csatlakozz csoportként.");
   if (s.location !== "both" && s.location !== location) throw new HttpError(400, "location_mismatch", s.location === "online" ? "Ez az alkalom csak online van." : "Ez az alkalom csak személyesen van.");
   const dup = u
-    ? await env.DB.prepare("SELECT 1 FROM bookings WHERE slot_id = ? AND user_id = ?").bind(s.id, u.id).first()
-    : await env.DB.prepare("SELECT 1 FROM bookings WHERE slot_id = ? AND lower(name) = lower(?)").bind(s.id, name).first();
+    ? await env.DB.prepare("SELECT 1 FROM bookings WHERE slot_id = ? AND user_id = ? AND " + ACTIVE_BOOKING).bind(s.id, u.id).first()
+    : await env.DB.prepare("SELECT 1 FROM bookings WHERE slot_id = ? AND lower(name) = lower(?) AND " + ACTIVE_BOOKING).bind(s.id, name).first();
   if (dup) throw new HttpError(409, "already_booked", "Erre az alkalomra már jelentkeztél.");
   const id = uuid();
-  // Atomic: only insert while there is still room (prevents double-booking races).
+  // Atomic: only insert while there is still room. Rejected bookings do not count.
   const r = await env.DB.prepare(
-    "INSERT INTO bookings (id,slot_id,user_id,name,contact,location,mode,created_at) " +
-    "SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM bookings WHERE slot_id = ?) < (SELECT capacity FROM slots WHERE id = ?)"
-  ).bind(id, s.id, u ? u.id : null, name, contact, location, mode, nowIso(), s.id, s.id).run();
+    "INSERT INTO bookings (id,slot_id,user_id,name,contact,location,mode,status,created_at) " +
+    "SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM bookings WHERE slot_id = ? AND " + ACTIVE_BOOKING + ") < (SELECT capacity FROM slots WHERE id = ?)"
+  ).bind(id, s.id, u ? u.id : null, name, contact, location, mode, "pending", nowIso(), s.id, s.id).run();
   if (!r.meta.changes) throw new HttpError(409, "full", "Sajnos ez az alkalom időközben betelt.");
   await rateHit(env, "book:" + ip);
-  return { ok: true, booking: { id, slotId: s.id, date: s.date, time: s.time, name, location, mode } };
+  return { ok: true, booking: { id, slotId: s.id, date: s.date, time: s.time, name, location, mode, status: "pending" } };
 }
 
 async function myBookings(env: Env, req: Request) {
   const u = await requireUser(env, req);
   const { results } = await env.DB.prepare(
-    "SELECT b.id, b.slot_id, b.name, b.location, b.mode, b.created_at, s.date, s.time, s.type, s.note FROM bookings b JOIN slots s ON s.id = b.slot_id WHERE b.user_id = ? ORDER BY s.date, s.time"
+    "SELECT b.id, b.slot_id, b.name, b.location, b.mode, IFNULL(b.status,'pending') AS status, b.created_at, s.date, s.time, s.type, s.note FROM bookings b JOIN slots s ON s.id = b.slot_id WHERE b.user_id = ? ORDER BY s.date, s.time"
   ).bind(u.id).all();
   return { bookings: results };
 }
@@ -314,9 +321,50 @@ async function deleteBooking(env: Env, req: Request, id: string) {
 async function adminBookings(env: Env, req: Request) {
   await requireAdmin(env, req);
   const { results } = await env.DB.prepare(
-    "SELECT b.id, b.slot_id, b.name, b.contact, b.location, b.mode, b.created_at, b.user_id, u.username, s.date, s.time, s.type FROM bookings b JOIN slots s ON s.id = b.slot_id LEFT JOIN users u ON u.id = b.user_id ORDER BY s.date, s.time, b.created_at"
+    "SELECT b.id, b.slot_id, b.name, b.contact, b.location, b.mode, IFNULL(b.status,'pending') AS status, b.created_at, b.user_id, u.username, s.date, s.time, s.type FROM bookings b JOIN slots s ON s.id = b.slot_id LEFT JOIN users u ON u.id = b.user_id ORDER BY s.date, s.time, b.created_at"
   ).all();
   return { bookings: results };
+}
+
+
+async function adminSlots(env: Env, req: Request) {
+  await requireAdmin(env, req);
+  const { results: slots } = await env.DB.prepare(
+    "SELECT s.*, " +
+    "(SELECT COUNT(*) FROM bookings b WHERE b.slot_id = s.id AND IFNULL(b.status,'pending') != 'rejected') AS booked, " +
+    "(SELECT username FROM users u WHERE u.username_key = s.created_by) AS created_by_username " +
+    "FROM slots s ORDER BY s.date, s.time"
+  ).all<SlotRow & { booked: number; created_by_username: string | null }>();
+  const { results: bookings } = await env.DB.prepare(
+    "SELECT b.id, b.slot_id, b.name, b.contact, b.location, b.mode, IFNULL(b.status,'pending') AS status, " +
+    "b.created_at, b.user_id, u.username " +
+    "FROM bookings b LEFT JOIN users u ON u.id = b.user_id ORDER BY b.created_at"
+  ).all();
+  const bySlot: Record<string, typeof bookings> = {};
+  for (const b of bookings) {
+    const k = String((b as { slot_id: string }).slot_id);
+    (bySlot[k] ||= []).push(b);
+  }
+  return {
+    slots: slots.map((s) => ({
+      id: s.id, date: s.date, time: s.time, type: s.type, capacity: s.capacity,
+      location: s.location, note: s.note,
+      created_by: s.created_by_username || s.created_by || null,
+      created_at: s.created_at,
+      booked: s.booked, spotsLeft: Math.max(0, s.capacity - s.booked), past: isPast(s.date, s.time),
+      bookings: bySlot[s.id] || [],
+    })),
+  };
+}
+
+async function setBookingStatus(env: Env, req: Request, id: string) {
+  await requireAdmin(env, req);
+  const b = await readJson(req);
+  const status = str(b.status, 16);
+  if (!isStatus(status)) throw new HttpError(400, "bad_status", "Az állapot függőben, megerősítve vagy elutasítva lehet.");
+  const r = await env.DB.prepare("UPDATE bookings SET status = ? WHERE id = ?").bind(status, id).run();
+  if (!r.meta.changes) throw new HttpError(404, "not_found", "Nincs ilyen foglalás.");
+  return { ok: true, id, status };
 }
 
 /* ---------- router ---------- */
@@ -351,6 +399,8 @@ export default {
       else if (p === "/api/bookings/mine" && m === "GET") out = await myBookings(env, req);
       else if ((mm = /^\/api\/bookings\/([A-Za-z0-9-]{1,64})$/.exec(p)) && m === "DELETE") out = await deleteBooking(env, req, mm[1]);
       else if (p === "/api/admin/bookings" && m === "GET") out = await adminBookings(env, req);
+      else if (p === "/api/admin/slots" && m === "GET") out = await adminSlots(env, req);
+      else if ((mm = /^\/api\/admin\/bookings\/([A-Za-z0-9-]{1,64})$/.exec(p)) && m === "PATCH") out = await setBookingStatus(env, req, mm[1]);
       else throw new HttpError(404, "not_found", "Nem található.");
       const status = (out as { ok?: boolean; booking?: unknown; slot?: unknown }) && m === "POST" && p !== "/api/auth/login" && p !== "/api/auth/logout" ? 201 : 200;
       return json(out, status, ch);

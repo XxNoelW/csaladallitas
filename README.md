@@ -44,3 +44,6 @@ Admin = may create/delete slots, create group dates, see names of all bookings, 
 
 ## Security notes
 PBKDF2-SHA256 (60k iterations, per-user salt; the Workers cap is 100k), HMAC-signed 30-day session tokens (logout invalidates), CORS limited to `ALLOWED_ORIGINS`, login/signup/booking rate limits, public API never returns names/contacts.
+
+## Admin page
+https://xxnoelw.github.io/csaladallitas/admin/  (noindex). Only accounts with the admin role can load data; every `/api/admin/*` endpoint returns 403 otherwise. Admins see every date, who created it, who booked, and can set a booking to függőben / megerősítve / elutasítva. Existing bookings default to függőben.

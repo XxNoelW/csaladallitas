@@ -7,6 +7,11 @@
   var DAYS = ["vasárnap", "hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat"];
   var SHORT = ["jan", "feb", "márc", "ápr", "máj", "jún", "júl", "aug", "szept", "okt", "nov", "dec"];
   var LOC = { online: "Online", home: "Személyesen (otthonában)", both: "Online vagy személyesen" };
+  var STATUS_LABEL = { pending: "Függőben", confirmed: "Megerősítve", rejected: "Elutasítva" };
+  function statusPill(st) {
+    var k = STATUS_LABEL[st] ? st : "pending";
+    return h("span", { class: "status-pill st-" + k, text: STATUS_LABEL[k] });
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   function add(e, c) {
@@ -153,6 +158,7 @@
     }
     $("admin").hidden = !(S.user && S.user.isAdmin);
     $("mine").hidden = !S.user;
+    var nav = $("adminNav"); if (nav) nav.hidden = !(S.user && S.user.isAdmin);
   }
 
   /* ---------- data ---------- */
@@ -297,10 +303,11 @@
   function renderMine() {
     var box = $("mineList"); box.textContent = "";
     if (!S.mine.length) { box.appendChild(h("p", { class: "muted", text: "Még nincs foglalásod." })); return; }
-    var t = h("table", { class: "table" }, h("thead", null, h("tr", null, h("th", { text: "Időpont" }), h("th", { text: "Mód" }), h("th", { text: "Hol" }), h("th"))));
+    var t = h("table", { class: "table" }, h("thead", null, h("tr", null, h("th", { text: "Időpont" }), h("th", { text: "Mód" }), h("th", { text: "Hol" }), h("th", { text: "Állapot" }), h("th"))));
     var tb = h("tbody");
     S.mine.forEach(function (b) {
       tb.appendChild(h("tr", { "data-booking": b.id }, h("td", { text: b.date.replace(/-/g, ". ") + ". " + b.time }), h("td", { text: b.mode === "group" ? "Csoportban" : "Egyedül" }), h("td", { text: b.location === "online" ? "Online" : "Személyesen" }),
+        h("td", null, statusPill(b.status)),
         h("td", null, h("button", { class: "btn btn-small btn-danger", type: "button", text: "Lemondás", onclick: function () {
           if (!confirm("Biztosan lemondod ezt a foglalást?")) return;
           api("DELETE", "/api/bookings/" + b.id).then(function (r) { toast(r.ok ? "A foglalást lemondtad." : (r.message || "Hiba")); loadAll(); });
@@ -333,11 +340,11 @@
   function renderAdminBookings() {
     var box = $("adminBookings"); box.textContent = "";
     if (!S.adminBookings.length) { box.appendChild(h("p", { class: "muted", text: "Még nincs foglalás." })); return; }
-    var t = h("table", { class: "table" }, h("thead", null, h("tr", null, ["Időpont", "Név", "Elérhetőség", "Típus", "Hol", "Fiók", ""].map(function (x) { return h("th", { text: x }); }))));
+    var t = h("table", { class: "table" }, h("thead", null, h("tr", null, ["Időpont", "Név", "Elérhetőség", "Típus", "Hol", "Fiók", "Állapot", ""].map(function (x) { return h("th", { text: x }); }))));
     var tb = h("tbody");
     S.adminBookings.forEach(function (b) {
       tb.appendChild(h("tr", { "data-booking": b.id }, h("td", { text: b.date.replace(/-/g, ". ") + ". " + b.time }), h("td", { text: b.name }), h("td", { text: b.contact || "–" }),
-        h("td", { text: b.mode === "group" ? "Csoport" : "Egyéni" }), h("td", { text: b.location === "online" ? "Online" : "Személyes" }), h("td", { text: b.username || "vendég" }),
+        h("td", { text: b.mode === "group" ? "Csoport" : "Egyéni" }), h("td", { text: b.location === "online" ? "Online" : "Személyes" }), h("td", { text: b.username || "vendég" }), h("td", null, statusPill(b.status)),
         h("td", null, h("button", { class: "btn btn-small btn-danger", type: "button", text: "Törlés", onclick: function () {
           if (!confirm("Törlöd ezt a foglalást?")) return;
           api("DELETE", "/api/bookings/" + b.id).then(function () { loadAll(); });

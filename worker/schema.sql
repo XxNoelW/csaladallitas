@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   contact TEXT NOT NULL DEFAULT '',
   location TEXT NOT NULL,                      -- 'online' | 'home'
   mode TEXT NOT NULL,                          -- 'alone' | 'group'
+  status TEXT NOT NULL DEFAULT 'pending',      -- 'pending' | 'confirmed' | 'rejected'
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_bookings_slot ON bookings(slot_id);

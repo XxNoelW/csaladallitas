@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin – Terápia és családállítás</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#070618">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23120f33'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f3e6ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-page">
+<div class="space" aria-hidden="true">
+  <div class="nebula n1"></div><div class="nebula n2"></div><div class="nebula n3"></div>
+  <canvas id="stars"></canvas>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="../"><span class="brand-dot"></span>[Név]</a>
+  <nav class="topnav">
+    <a href="../">Vissza a honlapra</a>
+    <span id="authArea"></span>
+  </nav>
+</header>
+
+<main class="wrap admin-main">
+  <p class="eyebrow">Admin</p>
+  <h1>Időpontok és foglalások</h1>
+  <p class="lead small">Itt látod az összes alkalmat, ki hozta létre, és ki jelentkezett. A foglalás állapotával jelezheted, hogy a jelentkező valóban jön-e.</p>
+
+  <!-- Logged out: login -->
+  <section class="glass pad" id="loginPanel" hidden>
+    <h2>Belépés</h2>
+    <p class="muted">Ez az oldal csak adminisztrátoroknak szól.</p>
+    <form id="loginForm" novalidate>
+      <label class="field"><span>Felhasználónév vagy e-mail</span><input id="lUser" type="text" autocomplete="username" maxlength="254" required></label>
+      <label class="field"><span>Jelszó</span><input id="lPass" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <p class="form-msg" id="loginMsg" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Belépés</button>
+    </form>
+  </section>
+
+  <!-- Logged in, but not admin -->
+  <section class="glass pad" id="forbiddenPanel" hidden>
+    <h2>Nincs hozzáférés</h2>
+    <p id="forbiddenMsg">Ehhez admin jogosultság kell.</p>
+    <p><a href="../">Vissza a honlapra</a></p>
+  </section>
+
+  <!-- Admin dashboard: only filled after a successful /api/admin/slots response -->
+  <section id="dash" hidden>
+    <div class="filters glass pad">
+      <fieldset class="seg" aria-label="Időszak">
+        <legend>Időszak</legend>
+        <label><input type="radio" name="fWhen" value="upcoming" checked><span>Közelgő</span></label>
+        <label><input type="radio" name="fWhen" value="all"><span>Összes</span></label>
+      </fieldset>
+      <label class="field inline"><span>Állapot</span>
+        <select id="fStatus">
+          <option value="">Minden állapot</option>
+          <option value="pending">Függőben</option>
+          <option value="confirmed">Megerősítve</option>
+          <option value="rejected">Elutasítva</option>
+        </select>
+      </label>
+      <label class="field inline grow"><span>Keresés név szerint</span>
+        <input type="search" id="fSearch" placeholder="Név vagy felhasználónév" maxlength="80" autocomplete="off">
+      </label>
+    </div>
+
+    <details class="glass pad create-box" id="createBox">
+      <summary>Új időpont vagy csoportos alkalom</summary>
+      <form id="slotForm" class="slot-form" novalidate>
+        <label class="field"><span>Dátum</span><input type="date" id="sDate" required></label>
+        <label class="field"><span>Időpont</span><input type="time" id="sTime" value="10:00" required></label>
+        <label class="field"><span>Típus</span>
+          <select id="sType"><option value="single">Egyéni alkalom</option><option value="group">Csoportos alkalom</option></select></label>
+        <label class="field" id="capWrap" hidden><span>Létszám (max.)</span><input type="number" id="sCap" min="2" max="50" value="8"></label>
+        <label class="field"><span>Helyszín</span>
+          <select id="sLoc">
+            <option value="both">Online vagy személyesen</option>
+            <option value="online">Csak online</option>
+            <option value="home">Csak személyesen</option>
+          </select></label>
+        <label class="field wide"><span>Megjegyzés <em>(nem kötelező)</em></span><input type="text" id="sNote" maxlength="200" placeholder="pl. téma, tudnivaló"></label>
+        <div class="wide"><button class="btn btn-primary" type="submit">Időpont létrehozása</button> <span class="form-msg inline" id="slotMsg" role="alert"></span></div>
+      </form>
+    </details>
+
+    <p class="count" id="resultCount"></p>
+    <div id="slotList" class="slot-cards"></div>
+  </section>
+</main>
+
+<footer class="footer wrap">
+  <p>Admin felület · nem nyilvános · <a href="../">vissza a honlapra</a></p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="../config.js"></script>
+<script src="../galaxy.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
