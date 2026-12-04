@@ -2,7 +2,8 @@
   "use strict";
   var CFG = window.APP_CONFIG || {};
   var API = String(CFG.apiBase || "").replace(/\/+$/, "");
-  var TOKEN_KEY = "csal_token", NAME_KEY = "csal_name";
+  var TOKEN_KEY = "csal_token", NAME_KEY = "csal_name", EMAIL_KEY = "csal_email";
+  var EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
   var MONTHS = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
   var DAYS = ["vasárnap", "hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat"];
   var SHORT = ["jan", "feb", "márc", "ápr", "máj", "jún", "júl", "aug", "szept", "okt", "nov", "dec"];
@@ -11,6 +12,13 @@
   function statusPill(st) {
     var k = STATUS_LABEL[st] ? st : "pending";
     return h("span", { class: "status-pill st-" + k, text: STATUS_LABEL[k] });
+  }
+  function emailCell(email, label) {
+    var td = h("td", label ? { "data-label": label } : null);
+    var e = (email || "").trim();
+    if (!e) { td.textContent = "–"; return td; }
+    td.appendChild(h("a", { href: "mailto:" + e, text: e }));
+    return td;
   }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -266,10 +274,16 @@
   function chooseSlot(id) {
     S.selSlot = id; $("bookOk").hidden = true; $("bookMsg").textContent = "";
     renderDay();
-    var f = $("bookForm"); if (!$("bName").value) $("bName").value = lastName();
-    setTimeout(function () { $("bName").focus({ preventScroll: true }); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 60);
+    var f = $("bookForm");
+    if (!$("bName").value) $("bName").value = lastName();
+    if (!$("bEmail").value) $("bEmail").value = lastEmail();
+    setTimeout(function () { ($("bName").value ? $("bEmail") : $("bName")).focus({ preventScroll: true }); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 60);
   }
   function lastName() { try { return localStorage.getItem(NAME_KEY) || (S.user ? S.user.username : ""); } catch (e) { return S.user ? S.user.username : ""; } }
+  function lastEmail() {
+    try { return localStorage.getItem(EMAIL_KEY) || (S.user && S.user.email ? S.user.email : ""); }
+    catch (e) { return S.user && S.user.email ? S.user.email : ""; }
+  }
   function renderBookForm() {
     var f = $("bookForm"), s = S.slots.filter(function (x) { return x.id === S.selSlot; })[0];
     if (!s) { f.hidden = true; return; }
@@ -280,13 +294,16 @@
     e.preventDefault();
     var msg = $("bookMsg"); msg.textContent = "";
     var name = $("bName").value.trim();
+    var email = $("bEmail").value.trim();
     if (!name) { msg.textContent = "Add meg a neved."; $("bName").focus(); return; }
+    if (!email) { msg.textContent = "Add meg az e-mail címed."; $("bEmail").focus(); return; }
+    if (!EMAIL_RE.test(email)) { msg.textContent = "Az e-mail cím nem érvényes."; $("bEmail").focus(); return; }
     var s = S.slots.filter(function (x) { return x.id === S.selSlot; })[0]; if (!s) return;
     var btn = $("bookBtn"); btn.disabled = true;
-    api("POST", "/api/bookings", { slotId: s.id, name: name, contact: $("bContact").value.trim(), location: S.fLoc, mode: S.fMode }).then(function (r) {
+    api("POST", "/api/bookings", { slotId: s.id, name: name, email: email, contact: $("bContact").value.trim(), location: S.fLoc, mode: S.fMode }).then(function (r) {
       btn.disabled = false;
       if (!r.ok) { msg.textContent = r.message || "A foglalás nem sikerült."; if (r.error === "full" || r.error === "not_found") loadAll(); return; }
-      try { localStorage.setItem(NAME_KEY, name); } catch (e2) { /* ignore */ }
+      try { localStorage.setItem(NAME_KEY, name); localStorage.setItem(EMAIL_KEY, email); } catch (e2) { /* ignore */ }
       var ok = $("bookOk"); ok.textContent = "";
       ok.appendChild(h("b", { text: "Köszönjük, " + name + "! " }));
       ok.appendChild(document.createTextNode("A foglalásodat rögzítettük: " + r.booking.date.replace(/-/g, ". ") + ". " + r.booking.time + " · " + (r.booking.mode === "group" ? "csoportban" : "egyedül") + " · " + (r.booking.location === "online" ? "online" : "személyesen") + "."));
@@ -340,10 +357,10 @@
   function renderAdminBookings() {
     var box = $("adminBookings"); box.textContent = "";
     if (!S.adminBookings.length) { box.appendChild(h("p", { class: "muted", text: "Még nincs foglalás." })); return; }
-    var t = h("table", { class: "table" }, h("thead", null, h("tr", null, ["Időpont", "Név", "Elérhetőség", "Típus", "Hol", "Fiók", "Állapot", ""].map(function (x) { return h("th", { text: x }); }))));
+    var t = h("table", { class: "table" }, h("thead", null, h("tr", null, ["Időpont", "Név", "E-mail", "Elérhetőség", "Típus", "Hol", "Fiók", "Állapot", ""].map(function (x) { return h("th", { text: x }); }))));
     var tb = h("tbody");
     S.adminBookings.forEach(function (b) {
-      tb.appendChild(h("tr", { "data-booking": b.id }, h("td", { text: b.date.replace(/-/g, ". ") + ". " + b.time }), h("td", { text: b.name }), h("td", { text: b.contact || "–" }),
+      tb.appendChild(h("tr", { "data-booking": b.id }, h("td", { text: b.date.replace(/-/g, ". ") + ". " + b.time }), h("td", { text: b.name }), emailCell(b.email), h("td", { text: b.contact || "–" }),
         h("td", { text: b.mode === "group" ? "Csoport" : "Egyéni" }), h("td", { text: b.location === "online" ? "Online" : "Személyes" }), h("td", { text: b.username || "vendég" }), h("td", null, statusPill(b.status)),
         h("td", null, h("button", { class: "btn btn-small btn-danger", type: "button", text: "Törlés", onclick: function () {
           if (!confirm("Törlöd ezt a foglalást?")) return;

@@ -33,6 +33,13 @@
     var k = STATUS_LABEL[st] ? st : "pending";
     return h("span", { class: "status-pill st-" + k, text: STATUS_LABEL[k] });
   }
+  function emailCell(email, label) {
+    var td = h("td", { "data-label": label || "E-mail" });
+    var e = (email || "").trim();
+    if (!e) { td.textContent = "–"; return td; }
+    td.appendChild(h("a", { href: "mailto:" + e, text: e }));
+    return td;
+  }
   function fmtDate(date) {
     var p = (date || "").split("-").map(Number);
     if (p.length !== 3 || !p[0]) return date || "—";
@@ -136,7 +143,7 @@
     if (S.status && b.status !== S.status) return false;
     var q = S.q;
     if (!q) return true;
-    var hay = ((b.name || "") + " " + (b.username || "") + " " + (b.contact || "")).toLowerCase();
+    var hay = ((b.name || "") + " " + (b.username || "") + " " + (b.email || "") + " " + (b.contact || "")).toLowerCase();
     return hay.indexOf(q) !== -1;
   }
   function visibleSlots() {
@@ -178,7 +185,7 @@
         card.appendChild(h("p", { class: "empty-slot", text: (s.bookings || []).length ? "Nincs a szűrésnek megfelelő jelentkező." : "Még nincs jelentkező." }));
       } else {
         var t = h("table", { class: "table book-table" },
-          h("thead", null, h("tr", null, ["Név", "Fiók", "Hol", "Mód", "Elérhetőség", "Jelentkezett", "Állapot", ""].map(function (x) { return h("th", { text: x }); }))));
+          h("thead", null, h("tr", null, ["Név", "Fiók", "Hol", "Mód", "E-mail", "Elérhetőség", "Jelentkezett", "Állapot", ""].map(function (x) { return h("th", { text: x }); }))));
         var tb = h("tbody");
         books.forEach(function (b) {
           tb.appendChild(h("tr", { "data-booking": b.id },
@@ -186,6 +193,7 @@
             h("td", { "data-label": "Fiók", text: b.username || "vendég" }),
             h("td", { "data-label": "Hol", text: b.location === "online" ? "Online" : "Személyesen (otthonában)" }),
             h("td", { "data-label": "Mód", text: b.mode === "group" ? "Csoportban" : "Egyedül" }),
+            emailCell(b.email, "E-mail"),
             h("td", { "data-label": "Elérhetőség", text: b.contact || "—" }),
             h("td", { "data-label": "Mikor", text: fmtWhen(b.created_at) }),
             h("td", { "data-label": "Állapot" }, statusButtons(s, b)),

@@ -9,7 +9,7 @@
  *   GET    /api/slots                public list (no names), "mine" flag when logged in
  *   POST   /api/slots                ADMIN: create a slot or group date
  *   DELETE /api/slots/:id            ADMIN: delete slot (+ its bookings)
- *   POST   /api/bookings             book / join (guests allowed, name required)
+ *   POST   /api/bookings             book / join (guests allowed, name and email required)
  *   GET    /api/bookings/mine        logged-in user's bookings
  *   DELETE /api/bookings/:id         owner or admin
  *   GET    /api/admin/bookings       ADMIN: every booking with names and status
@@ -127,7 +127,7 @@ async function sessionUser(env: Env, req: Request): Promise<UserRow | null> {
 }
 const isAdmin = (env: Env, u: UserRow | null) =>
   !!u && (u.role === "admin" || (env.ADMIN_USERNAMES || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean).includes(u.username_key));
-const publicUser = (env: Env, u: UserRow) => ({ username: u.username, isAdmin: isAdmin(env, u), createdAt: u.created_at });
+const publicUser = (env: Env, u: UserRow) => ({ username: u.username, email: u.email_key || null, isAdmin: isAdmin(env, u), createdAt: u.created_at });
 
 function clientIp(req: Request) { return req.headers.get("cf-connecting-ip") || "local"; }
 async function rateCount(env: Env, key: string, windowSec: number) {
@@ -276,9 +276,11 @@ async function createBooking(env: Env, req: Request) {
   const u = await sessionUser(env, req);
   await rateGuard(env, "book:" + ip, 12, 3600);
   const b = await readJson(req);
-  const slotId = str(b.slotId, 64), name = str(b.name, 80), contact = str(b.contact, 120);
+  const slotId = str(b.slotId, 64), name = str(b.name, 80), email = str(b.email, 254).toLowerCase(), contact = str(b.contact, 120);
   const location = str(b.location, 10), mode = str(b.mode, 10);
   if (!name) throw new HttpError(400, "bad_name", "Add meg a neved.");
+  if (!email) throw new HttpError(400, "bad_email", "Add meg az e-mail címed.");
+  if (!EMAIL_RE.test(email)) throw new HttpError(400, "bad_email", "Az e-mail cím nem érvényes.");
   if (!["online", "home"].includes(location)) throw new HttpError(400, "bad_location", "Válaszd ki: online vagy személyes.");
   if (!["alone", "group"].includes(mode)) throw new HttpError(400, "bad_mode", "Válaszd ki: egyedül vagy csoportban.");
   const s = await env.DB.prepare("SELECT * FROM slots WHERE id = ?").bind(slotId).first<SlotRow>();
@@ -293,12 +295,12 @@ async function createBooking(env: Env, req: Request) {
   const id = uuid();
   // Atomic: only insert while there is still room. Rejected bookings do not count.
   const r = await env.DB.prepare(
-    "INSERT INTO bookings (id,slot_id,user_id,name,contact,location,mode,status,created_at) " +
-    "SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM bookings WHERE slot_id = ? AND " + ACTIVE_BOOKING + ") < (SELECT capacity FROM slots WHERE id = ?)"
-  ).bind(id, s.id, u ? u.id : null, name, contact, location, mode, "pending", nowIso(), s.id, s.id).run();
+    "INSERT INTO bookings (id,slot_id,user_id,name,email,contact,location,mode,status,created_at) " +
+    "SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM bookings WHERE slot_id = ? AND " + ACTIVE_BOOKING + ") < (SELECT capacity FROM slots WHERE id = ?)"
+  ).bind(id, s.id, u ? u.id : null, name, email, contact, location, mode, "pending", nowIso(), s.id, s.id).run();
   if (!r.meta.changes) throw new HttpError(409, "full", "Sajnos ez az alkalom időközben betelt.");
   await rateHit(env, "book:" + ip);
-  return { ok: true, booking: { id, slotId: s.id, date: s.date, time: s.time, name, location, mode, status: "pending" } };
+  return { ok: true, booking: { id, slotId: s.id, date: s.date, time: s.time, name, email, location, mode, status: "pending" } };
 }
 
 async function myBookings(env: Env, req: Request) {
@@ -321,7 +323,7 @@ async function deleteBooking(env: Env, req: Request, id: string) {
 async function adminBookings(env: Env, req: Request) {
   await requireAdmin(env, req);
   const { results } = await env.DB.prepare(
-    "SELECT b.id, b.slot_id, b.name, b.contact, b.location, b.mode, IFNULL(b.status,'pending') AS status, b.created_at, b.user_id, u.username, s.date, s.time, s.type FROM bookings b JOIN slots s ON s.id = b.slot_id LEFT JOIN users u ON u.id = b.user_id ORDER BY s.date, s.time, b.created_at"
+    "SELECT b.id, b.slot_id, b.name, b.email, b.contact, b.location, b.mode, IFNULL(b.status,'pending') AS status, b.created_at, b.user_id, u.username, s.date, s.time, s.type FROM bookings b JOIN slots s ON s.id = b.slot_id LEFT JOIN users u ON u.id = b.user_id ORDER BY s.date, s.time, b.created_at"
   ).all();
   return { bookings: results };
 }
@@ -336,7 +338,7 @@ async function adminSlots(env: Env, req: Request) {
     "FROM slots s ORDER BY s.date, s.time"
   ).all<SlotRow & { booked: number; created_by_username: string | null }>();
   const { results: bookings } = await env.DB.prepare(
-    "SELECT b.id, b.slot_id, b.name, b.contact, b.location, b.mode, IFNULL(b.status,'pending') AS status, " +
+    "SELECT b.id, b.slot_id, b.name, b.email, b.contact, b.location, b.mode, IFNULL(b.status,'pending') AS status, " +
     "b.created_at, b.user_id, u.username " +
     "FROM bookings b LEFT JOIN users u ON u.id = b.user_id ORDER BY b.created_at"
   ).all();

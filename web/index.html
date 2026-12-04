@@ -112,10 +112,11 @@
         <div id="slotList" class="slot-list"></div>
 
         <form id="bookForm" class="book-form" hidden novalidate>
-          <div class="step-title"><span class="num">4</span> Add meg a neved</div>
+          <div class="step-title"><span class="num">4</span> Add meg az adataid</div>
           <p class="chosen" id="chosenSummary"></p>
           <label class="field"><span>Név</span><input id="bName" type="text" maxlength="80" autocomplete="name" required placeholder="Teljes neved"></label>
-          <label class="field"><span>Elérhetőség <em>(nem kötelező)</em></span><input id="bContact" type="text" maxlength="120" autocomplete="email" placeholder="E-mail vagy telefonszám"></label>
+          <label class="field"><span>E-mail cím</span><input id="bEmail" type="email" maxlength="254" autocomplete="email" required placeholder="pelda@email.hu"></label>
+          <label class="field"><span>Telefonszám <em>(nem kötelező)</em></span><input id="bContact" type="text" maxlength="120" autocomplete="tel" placeholder="Telefonszám"></label>
           <p class="form-msg" id="bookMsg" role="alert"></p>
           <button class="btn btn-primary" type="submit" id="bookBtn">Foglalás</button>
         </form>

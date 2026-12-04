@@ -165,6 +165,7 @@ with sync_playwright() as p:
     pick_day(U, 20)
     U.click(".slot[data-slot] button.btn-primary")
     U.fill("#bName", "Teszt Anna")
+    U.fill("#bEmail", f"{USER}@example.com")
     U.fill("#bContact", f"{USER}@example.com")
     U.click("#bookBtn")
     expect(U.locator("#bookOk")).to_contain_text("Teszt Anna", timeout=15000)

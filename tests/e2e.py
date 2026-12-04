@@ -106,7 +106,7 @@ with sync_playwright() as p:
     ok("calendar highlights only slots matching Online + Alone")
     pick_day(U, 28)
     U.click(".slot[data-slot] button.btn-primary")
-    U.fill("#bName", "Teszt Anna"); U.fill("#bContact", "anna@example.com")
+    U.fill("#bName", "Teszt Anna"); U.fill("#bEmail", "anna@example.com"); U.fill("#bContact", "anna@example.com")
     U.click("#bookBtn")
     expect(U.locator("#bookOk")).to_contain_text("Teszt Anna"); ok("user books slot: Online + Alone (UI)")
     expect(U.locator("#mineList")).to_contain_text("Egyedül"); ok("booking appears under 'Foglalásaim'")
@@ -114,7 +114,7 @@ with sync_playwright() as p:
     s, sl, _ = call("GET", "/api/slots", token=tokenU)
     single = [x for x in sl["slots"] if x["date"] == f"{YEAR}-12-28" and x["time"] == "10:00"][0]
     assert single["booked"] == 1 and single["spotsLeft"] == 0 and single["mine"]; ok("single slot now full, flagged mine")
-    s, j, _ = call("POST", "/api/bookings", {"slotId": single["id"], "name": "Valaki Más", "location": "online", "mode": "alone"}); assert s == 409 and j["error"] == "full"; ok("double-booking a single slot rejected (409)")
+    s, j, _ = call("POST", "/api/bookings", {"slotId": single["id"], "name": "Valaki Más", "email": "valaki@example.com", "location": "online", "mode": "alone"}); assert s == 409 and j["error"] == "full"; ok("double-booking a single slot rejected (409)")
     # public list leaks no names
     s, raw, _ = call("GET", "/api/slots"); assert "Teszt Anna" not in json.dumps(raw) and "anna@example.com" not in json.dumps(raw); ok("public slot list exposes no personal data")
 
@@ -127,22 +127,22 @@ with sync_playwright() as p:
     pick_day(U, 29)
     expect(U.locator(".slot .meta").first).to_contain_text("3 szabad hely")
     U.click(".slot[data-slot] button.btn-primary")
-    U.fill("#bName", "Teszt Anna"); U.click("#bookBtn")
+    U.fill("#bName", "Teszt Anna"); U.fill("#bEmail", "anna@example.com"); U.click("#bookBtn")
     expect(U.locator("#bookOk")).to_contain_text("csoportban"); ok("user joins existing group date (UI)")
     # guest (no account) joins group
     ctxG, G = mk()
     G.goto(SITE); G.wait_for_selector("#calGrid .day-cell")
     G.click('input[name=fMode][value=group] + span'); pick_day(G, 29)
     expect(G.locator(".slot .meta").first).to_contain_text("2 szabad hely")
-    G.click(".slot[data-slot] button.btn-primary"); G.fill("#bName", "Vendég Béla"); G.click("#bookBtn")
+    G.click(".slot[data-slot] button.btn-primary"); G.fill("#bName", "Vendég Béla"); G.fill("#bEmail", "bela@example.com"); G.click("#bookBtn")
     expect(G.locator("#bookOk")).to_contain_text("Vendég Béla"); ok("guest (no account) can join a group date")
     # fill the group via API then confirm capacity enforcement
     gid = [x for x in call("GET", "/api/slots")[1]["slots"] if x["type"] == "group"][0]["id"]
-    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "Harmadik", "location": "online", "mode": "group"}); assert s == 201
-    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "Negyedik", "location": "online", "mode": "group"}); assert s == 409 and j["error"] == "full"; ok("group capacity enforced (3 max)")
-    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "Teszt Anna", "location": "online", "mode": "alone"}, token=tokenU); assert s == 400; ok("mode mismatch (alone on group date) rejected")
-    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "X", "location": "home", "mode": "group"}); assert s == 400; ok("location mismatch rejected")
-    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "Teszt Anna", "location": "online", "mode": "group"}, token=tokenU); assert s == 409; ok("same user cannot join the same slot twice")
+    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "Harmadik", "email": "harmadik@example.com", "location": "online", "mode": "group"}); assert s == 201
+    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "Negyedik", "email": "negyedik@example.com", "location": "online", "mode": "group"}); assert s == 409 and j["error"] == "full"; ok("group capacity enforced (3 max)")
+    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "Teszt Anna", "email": "anna@example.com", "location": "online", "mode": "alone"}, token=tokenU); assert s == 400; ok("mode mismatch (alone on group date) rejected")
+    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "X", "email": "x@example.com", "location": "home", "mode": "group"}); assert s == 400; ok("location mismatch rejected")
+    s, j, _ = call("POST", "/api/bookings", {"slotId": gid, "name": "Teszt Anna", "email": "anna@example.com", "location": "online", "mode": "group"}, token=tokenU); assert s == 409; ok("same user cannot join the same slot twice")
 
     # --- admin sees the bookings (server-stored) ---
     A.reload(); A.wait_for_selector("#adminBookings table")

@@ -205,6 +205,7 @@ try:
         created_slot_id = j["slot"]["id"]
         s, j, _ = call("POST", "/api/bookings", {
             "slotId": created_slot_id, "name": "Ideiglenes Tesztelő",
+            "email": f"{TEMP_USER}@example.com",
             "contact": f"{TEMP_USER}@example.com", "location": "online", "mode": "alone",
         }, token=tokenU)
         assert s in (200, 201) and j.get("booking", {}).get("status") == "pending", (s, j)

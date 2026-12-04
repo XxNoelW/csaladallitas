@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   slot_id TEXT NOT NULL,
   user_id TEXT,                                -- NULL for guests
   name TEXT NOT NULL,
+  email TEXT,                                -- required for new bookings; NULL on older rows
   contact TEXT NOT NULL DEFAULT '',
   location TEXT NOT NULL,                      -- 'online' | 'home'
   mode TEXT NOT NULL,                          -- 'alone' | 'group'
